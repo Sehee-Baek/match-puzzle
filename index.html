@@ -30,7 +30,13 @@
       </section>
       <section class="game-area" aria-label="과일 게임 보드">
         <div class="board-top"><div><span class="board-label">YOUR LITTLE GARDEN</span><h2>과일을 모아볼까요? <span>✿</span></h2></div><span class="board-counter">10 × 10</span></div>
-        <div class="board-frame"><div id="board" class="board" role="grid" aria-label="과일을 선택하고 인접한 과일을 선택해 교환하세요"></div><div id="message" class="board-message" aria-live="polite"></div></div>
+        <div class="mission" aria-label="과일 모으기 미션">
+          <div id="mission-fruit" class="mission-fruit" aria-hidden="true"></div>
+          <div class="mission-content"><div class="mission-title"><span>오늘의 미션</span><strong id="mission-label">과일 모으기</strong></div><div class="mission-progress" role="progressbar" aria-label="미션 진행도" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><div id="mission-fill" class="mission-fill"></div></div></div>
+          <div class="mission-count"><strong id="mission-count">0 / 12</strong><small id="mission-bonus">+300점</small></div>
+        </div>
+        <div id="mission-notice" class="mission-notice" role="status" aria-live="polite"></div>
+        <div class="board-frame"><div id="board" class="board" role="grid" aria-label="과일을 선택하고 인접한 과일을 선택해 교환하세요"></div><div id="effects" class="effects" aria-hidden="true"></div><div id="message" class="board-message" aria-live="polite"></div></div>
         <div class="board-footer"><span><span class="sparkle">✧</span> 과일을 눌러 바꿔보세요</span><span>MADE FOR A LITTLE BREAK ♡</span></div>
       </section>
     </main>

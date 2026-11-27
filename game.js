@@ -2,7 +2,13 @@
   'use strict';
   const SIZE = 10, TYPES = 6;
   class Game {
-    constructor(random = Math.random) { this.random = random; this.board = []; this.score = 0; this.newBoard(); }
+    constructor(random = Math.random) { this.random = random; this.board = []; this.score = 0; this.missionLevel = 0; this.mission = this.makeMission(); this.newBoard(); }
+    makeMission(previous = -1) {
+      let type = Math.floor(this.random() * TYPES);
+      if(type === previous) type = (type + 1) % TYPES;
+      return {type, progress:0, target:12 + Math.min(this.missionLevel * 3, 12), bonus:300 + this.missionLevel * 50};
+    }
+    reset() { this.score = 0; this.missionLevel = 0; this.mission = this.makeMission(); this.newBoard(); }
     fruit() { return { type: Math.floor(this.random() * TYPES), special: null }; }
     newBoard() {
       do {
@@ -68,15 +74,37 @@
       return {clearing:[...clearing].map(k=>({r:Math.floor(k/SIZE),c:k%SIZE})), creations};
     }
     remove(result, multiplier = 1) {
-      for(const p of result.clearing) this.board[p.r][p.c] = null;
+      const saved = new Set(result.creations.map(item => item.pos.r * SIZE + item.pos.c));
+      for(const p of result.clearing) {
+        const tile = this.board[p.r][p.c];
+        if(tile && tile.type === this.mission.type && !saved.has(p.r * SIZE + p.c)) this.mission.progress++;
+        this.board[p.r][p.c] = null;
+      }
       for(const creation of result.creations) this.board[creation.pos.r][creation.pos.c] = creation.tile;
       this.score += result.clearing.length * 10 * multiplier;
+      if(this.mission.progress >= this.mission.target) {
+        const completed = {...this.mission};
+        this.score += completed.bonus;
+        this.missionLevel++;
+        this.mission = this.makeMission(completed.type);
+        return completed;
+      }
+      return null;
     }
     refill() {
+      const moves = [];
       for(let c=0;c<SIZE;c++) {
-        const remaining=[]; for(let r=SIZE-1;r>=0;r--) if(this.board[r][c]) remaining.push(this.board[r][c]);
-        for(let r=SIZE-1;r>=0;r--) this.board[r][c] = remaining[SIZE-1-r] || this.fruit();
+        const remaining=[];
+        for(let r=SIZE-1;r>=0;r--) if(this.board[r][c]) remaining.push({tile:this.board[r][c], from:r});
+        const missing = SIZE - remaining.length;
+        for(let r=SIZE-1;r>=0;r--) {
+          const entry = remaining[SIZE-1-r];
+          const from = entry ? entry.from : r - missing;
+          this.board[r][c] = entry ? entry.tile : this.fruit();
+          if(from !== r) moves.push({r,c,from});
+        }
       }
+      return moves;
     }
   }
   root.FruitGame = {Game, SIZE, TYPES};

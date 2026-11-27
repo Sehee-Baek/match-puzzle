@@ -3,6 +3,7 @@
   const {Game, SIZE} = window.FruitGame;
   const game = new Game();
   const board = document.getElementById('board'), score = document.getElementById('score'), best = document.getElementById('best'), restart = document.getElementById('restart'), soundButton = document.getElementById('sound'), message = document.getElementById('message');
+  const frame = document.querySelector('.board-frame'), effects = document.getElementById('effects'), missionFruit = document.getElementById('mission-fruit'), missionLabel = document.getElementById('mission-label'), missionCount = document.getElementById('mission-count'), missionBonus = document.getElementById('mission-bonus'), missionFill = document.getElementById('mission-fill'), missionBar = document.querySelector('.mission-progress'), missionNotice = document.getElementById('mission-notice');
   const names = ['사과','오렌지','포도','딸기','레몬','블루베리'];
   const shapes = [
     '<path d="M25 22C19 17 9 20 8 31c-1 10 6 18 12 18 3 0 4-2 7-2s4 2 7 2c6 0 12-8 11-18-1-11-11-14-17-9z" fill="#f47778"/><path d="M27 23c-1-7 1-11 4-14" fill="none" stroke="#80543f" stroke-width="3" stroke-linecap="round"/><path d="M29 17c1-7 8-9 12-7-1 6-5 9-12 7" fill="#7bb66f"/><ellipse cx="15" cy="29" rx="3" ry="5" fill="#fff" opacity=".35" transform="rotate(28 15 29)"/>',
@@ -21,16 +22,46 @@
     try {audio ||= new (window.AudioContext || window.webkitAudioContext)(); if(audio.state==='suspended') audio.resume(); const osc=audio.createOscillator(), gain=audio.createGain(); osc.type='sine'; osc.frequency.setValueAtTime(freq,audio.currentTime); osc.frequency.exponentialRampToValueAtTime(freq*1.4,audio.currentTime+duration); gain.gain.setValueAtTime(.08,audio.currentTime); gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration); osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime+duration); } catch (_) {}
   }
   function label(tile) { return tile.type === -1 ? '무지개 과일' : names[tile.type]+(tile.special==='row'?' 가로줄 제거':tile.special==='column'?' 세로줄 제거':''); }
-  function render(falling=false) {
+  function render(moves=[]) {
     board.replaceChildren();
+    const movement = new Map(moves.map(move => [move.r * SIZE + move.c, move]));
+    const gap = parseFloat(getComputedStyle(board).rowGap) || 0;
+    const step = (board.clientWidth + gap) / SIZE;
     for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++) {
-      const tile=game.board[r][c], button=document.createElement('button'); button.type='button'; button.className='cell'+(falling?' falling':'')+(selected && selected.r===r && selected.c===c?' selected':''); button.dataset.r=r; button.dataset.c=c; button.setAttribute('role','gridcell'); button.setAttribute('aria-label',`${r+1}행 ${c+1}열 ${label(tile)}`); button.setAttribute('aria-selected',Boolean(selected && selected.r===r && selected.c===c)); button.innerHTML=svg(tile);
+      const tile=game.board[r][c], button=document.createElement('button'), move=movement.get(r*SIZE+c); button.type='button'; button.className='cell'+(move?' falling':'')+(selected && selected.r===r && selected.c===c?' selected':''); if(move) button.style.setProperty('--fall-distance', `${(move.from-r)*step}px`); button.dataset.r=r; button.dataset.c=c; button.setAttribute('role','gridcell'); button.setAttribute('aria-label',`${r+1}행 ${c+1}열 ${label(tile)}`); button.setAttribute('aria-selected',Boolean(selected && selected.r===r && selected.c===c)); button.innerHTML=svg(tile);
       if(tile.special) {const mark=document.createElement('span'); mark.className='special-mark'+(tile.special==='color'?' color':''); mark.textContent=tile.special==='row'?'↔':tile.special==='column'?'↕':'✦'; mark.setAttribute('aria-hidden','true'); button.append(mark);}
       board.append(button);
     }
     score.textContent=game.score.toLocaleString('ko-KR'); if(game.score>high) {high=game.score;try{localStorage.setItem('fruit-match-best',String(high));}catch(_){}} best.textContent=high.toLocaleString('ko-KR');
+    const mission=game.mission; missionFruit.innerHTML=svg({type:mission.type}); missionLabel.textContent=`${names[mission.type]} ${mission.target}개 모으기`; missionCount.textContent=`${mission.progress} / ${mission.target}`; missionBonus.textContent=`+${mission.bonus.toLocaleString('ko-KR')}점`; missionFill.style.width=`${100*mission.progress/mission.target}%`; missionBar.setAttribute('aria-valuemax',mission.target); missionBar.setAttribute('aria-valuenow',mission.progress); missionBar.setAttribute('aria-valuetext',`${names[mission.type]} ${mission.progress}개, 목표 ${mission.target}개`);
   }
   function announce(text) {message.textContent=text; message.classList.remove('show'); void message.offsetWidth; message.classList.add('show');}
+  function melody(notes) { notes.forEach((note, i) => setTimeout(() => play(note,.13), i * 80)); }
+  let noticeTimer;
+  function celebrateMission(completed) {
+    missionNotice.textContent=`✦ ${names[completed.type]} 미션 완료! +${completed.bonus.toLocaleString('ko-KR')}점`;
+    missionNotice.classList.remove('show'); void missionNotice.offsetWidth; missionNotice.classList.add('show');
+    clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>{missionNotice.classList.remove('show');missionNotice.textContent='';},2600);
+    melody([660,830,990]);
+  }
+  function showEffects(result, isRainbow, chain) {
+    const frameRect=frame.getBoundingClientRect(), boardRect=board.getBoundingClientRect();
+    const palette=['#ef6c70','#f5a349','#a685d1','#ef7889','#e8bc48','#829fdb'];
+    const add=(element)=>{effects.append(element);setTimeout(()=>element.remove(),700);};
+    const sample=result.clearing.filter((_,i)=>i % Math.max(1,Math.ceil(result.clearing.length/14))===0);
+    for(const p of sample) {
+      const cell=board.children[p.r*SIZE+p.c], rect=cell.getBoundingClientRect(), tile=game.board[p.r][p.c];
+      for(let i=0;i<3;i++) {const spark=document.createElement('span');spark.className='particle';spark.style.left=`${rect.left-frameRect.left+rect.width/2}px`;spark.style.top=`${rect.top-frameRect.top+rect.height/2}px`;spark.style.background=palette[tile.type] || '#f7bf66';const angle=(i*120+Math.random()*40)*Math.PI/180, distance=15+Math.random()*20;spark.style.setProperty('--dx',`${Math.cos(angle)*distance}px`);spark.style.setProperty('--dy',`${Math.sin(angle)*distance}px`);add(spark);}
+    }
+    for(const p of result.clearing) {
+      const tile=game.board[p.r][p.c]; if(!tile || (tile.special!=='row' && tile.special!=='column')) continue;
+      const rect=board.children[p.r*SIZE+p.c].getBoundingClientRect(), beam=document.createElement('span');beam.className=`beam ${tile.special}`;
+      if(tile.special==='row') {beam.style.left=`${boardRect.left-frameRect.left}px`;beam.style.top=`${rect.top-frameRect.top+rect.height/2}px`;beam.style.width=`${boardRect.width}px`;}
+      else {beam.style.left=`${rect.left-frameRect.left+rect.width/2}px`;beam.style.top=`${boardRect.top-frameRect.top}px`;beam.style.height=`${boardRect.height}px`;}
+      add(beam);
+    }
+    if(isRainbow || chain>1) {frame.classList.remove('excited');void frame.offsetWidth;frame.classList.add('excited');setTimeout(()=>frame.classList.remove('excited'),550);}
+  }
   async function swap(a,b) {
     busy=true; restart.disabled=true; selected=null; game.swap(a,b); render(); play(440,.07); await sleep(150);
     const extra=game.colorSwap(a,b); let groups=game.groups();
@@ -40,11 +71,18 @@
     let chain=0, first=true;
     while(groups.length || (first && extra)) {
       chain++; const result=game.resolve(groups,first?b:null,first && extra ? extra : []);
+      const rainbow=first && Boolean(extra);
+      const lineEffect=result.clearing.some(p=>['row','column'].includes(game.board[p.r][p.c].special));
+      showEffects(result,rainbow,chain);
       for(const p of result.clearing) board.children[p.r*SIZE+p.c].classList.add('clearing');
-      play(500+Math.min(chain,5)*90,.16); if(chain>1) announce(`${chain} COMBO!`);
-      await sleep(300); game.remove(result,chain); game.refill(); render(true); await sleep(280); groups=game.groups(); first=false;
+      if(chain>1) {announce(`${chain} COMBO!`);melody([520+Math.min(chain,5)*75,700+Math.min(chain,5)*75]);}
+      else if(rainbow) {announce('무지개 팡!');melody([550,700,880]);}
+      else if(lineEffect) {announce('한 줄 팡!');melody([460,700]);}
+      else if(result.creations.length) {announce('특수 과일!');melody([540,720]);}
+      else play(590,.16);
+      await sleep(300); const completed=game.remove(result,chain); if(completed) celebrateMission(completed); const moves=game.refill(); render(moves); await sleep(280); groups=game.groups(); first=false;
     }
-    if(!game.hasMove()) {announce('다시 섞어요!'); await sleep(600); game.newBoard(); render(true);}
+    if(!game.hasMove()) {announce('다시 섞어요!'); await sleep(600); game.newBoard(); render();}
     busy=false;restart.disabled=false;
   }
   function choose(p) {
@@ -59,7 +97,7 @@
   board.addEventListener('pointerup',e=>{if(!pointer)return;const start=pointer;pointer=null;const end=pos(document.elementFromPoint(e.clientX,e.clientY));if(end && (end.r!==start.r || end.c!==start.c)) {selected={r:start.r,c:start.c};choose(end);} else if(end) choose(start);});
   board.addEventListener('pointercancel',()=>{pointer=null;});
   board.addEventListener('click',e=>{if(e.detail===0){const p=pos(e.target);if(p)choose(p);}});
-  restart.addEventListener('click',()=>{if(busy)return;game.score=0;game.newBoard();selected=null;render();play(550,.1);});
+  restart.addEventListener('click',()=>{if(busy)return;game.reset();selected=null;clearTimeout(noticeTimer);missionNotice.classList.remove('show');missionNotice.textContent='';message.classList.remove('show');message.textContent='';frame.classList.remove('excited');effects.replaceChildren();render();play(550,.1);});
   soundButton.addEventListener('click',()=>{soundOn=!soundOn;soundButton.textContent=soundOn?'♫':'♪';soundButton.setAttribute('aria-label',soundOn?'효과음 끄기':'효과음 켜기');soundButton.title=soundOn?'효과음 끄기':'효과음 켜기'; if(soundOn)play();});
   render();
 })();
