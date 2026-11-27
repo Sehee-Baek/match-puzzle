@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5e9">
+  <meta name="description" content="과일을 맞추고 연쇄 반응을 즐기는 무제한 매치 3 게임">
+  <title>과일 정원 | Fruit Match</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <a class="brand" href="#" aria-label="과일 정원 홈"><span class="brand-icon">✿</span><span>과일 정원<small>FRUIT MATCH</small></span></a>
+      <div class="header-actions"><span class="unlimited"><span>♥</span> 무제한 플레이</span><button id="sound" class="icon-button" type="button" aria-label="효과음 끄기" title="효과음 끄기">♫</button></div>
+    </header>
+    <main class="layout">
+      <section class="intro">
+        <span class="eyebrow"><span class="dot"></span> LITTLE MOMENTS OF JOY</span>
+        <h1>오늘도 달콤한<br><em>과일 한 판!</em></h1>
+        <p>같은 과일을 세 개 이상 맞춰 보세요.<br>팡팡 터지는 즐거움이 계속 이어져요.</p>
+        <div class="stats">
+          <div class="stat"><span>현재 점수</span><strong id="score">0</strong><small>POINTS</small></div>
+          <div class="stat"><span>최고 점수</span><strong id="best">0</strong><small>BEST SCORE</small></div>
+        </div>
+        <button class="restart" id="restart" type="button"><span>↻</span> 새 게임 시작</button>
+        <div class="guide"><div class="guide-heading"><span>✳</span> 이렇게 플레이해요</div><p>이웃한 과일을 바꿔 같은 과일을<br>가로 또는 세로로 3개 이상 맞추세요.</p><div class="guide-item"><span class="guide-badge stripe">↔</span><span><b>4개를 맞추면</b> 한 줄을 시원하게!</span></div><div class="guide-item"><span class="guide-badge rainbow">✦</span><span><b>5개를 맞추면</b> 같은 과일을 한 번에!</span></div></div>
+      </section>
+      <section class="game-area" aria-label="과일 게임 보드">
+        <div class="board-top"><div><span class="board-label">YOUR LITTLE GARDEN</span><h2>과일을 모아볼까요? <span>✿</span></h2></div><span class="board-counter">10 × 10</span></div>
+        <div class="board-frame"><div id="board" class="board" role="grid" aria-label="과일을 선택하고 인접한 과일을 선택해 교환하세요"></div><div id="message" class="board-message" aria-live="polite"></div></div>
+        <div class="board-footer"><span><span class="sparkle">✧</span> 과일을 눌러 바꿔보세요</span><span>MADE FOR A LITTLE BREAK ♡</span></div>
+      </section>
+    </main>
+    <footer>TAKE A BREAK, MAKE A MATCH <span>✿</span></footer>
+  </div>
+</body>
+</html>
